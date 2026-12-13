@@ -36,3 +36,21 @@ export function progressMessage(state: ProgressState, firstName: string, year: n
     case 'start': return { title: `El ahorro de ${year} empieza con la primera cuota`, text: 'Cada mes es una nueva oportunidad para sumar.' }
   }
 }
+
+export const EXPORT_WIDTH_PX = 1200
+
+// Scale so the exported PNG is about 1200 px wide, kept between 2x and 4x.
+export function exportScale(renderedWidth: number): number {
+  if (!Number.isFinite(renderedWidth) || renderedWidth <= 0) return 3
+  return Math.min(4, Math.max(2, EXPORT_WIDTH_PX / renderedWidth))
+}
+
+// Keeps the name as shown on the card; only strips characters invalid in file names.
+export function shareImageFileName(fullName: string): string {
+  const clean = fullName
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f/\\:*?"<>|]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return `${clean || 'Miembro'} - Resumen Natillera.png`
+}

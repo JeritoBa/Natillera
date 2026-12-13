@@ -113,6 +113,11 @@ export const Icon = {
       <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>
     </svg>
   ),
+  Download: () => (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>
+    </svg>
+  ),
   Check: () => (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
       <polyline points="20 6 9 17 4 12"/>

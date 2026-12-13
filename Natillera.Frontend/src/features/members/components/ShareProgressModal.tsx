@@ -1,6 +1,8 @@
+import { useEffect, useRef, useState } from 'react'
 import { yearMonthOf } from '@/features/monthlyPayments/model/feeLedger'
-import { feesLabel, formatPercent, progressMessage, progressState, returnCaption } from '@/features/members/model/shareProgress'
+import { feesLabel, formatPercent, progressMessage, progressState, returnCaption, shareImageFileName } from '@/features/members/model/shareProgress'
 import { formatCurrency } from '@/shared/lib/formatters'
+import { downloadNodeAsPng } from '@/shared/lib/downloadNodeImage'
 import { Icon } from '@/shared/ui/Icon'
 import { Modal } from '@/shared/ui/Modal'
 
@@ -19,6 +21,14 @@ interface ShareProgressModalProps {
 }
 
 const money = (value: number) => `${value < 0 ? '−' : ''}${formatCurrency(value)}`
+type DownloadState = 'idle' | 'generating' | 'done' | 'error'
+const hintCopy: Record<Exclude<DownloadState, 'error'>, string> = {
+  idle: 'Descárgala o toma una captura de pantalla para compartirla.',
+  generating: 'Preparando la imagen…',
+  done: 'Imagen descargada. Búscala en tus descargas.',
+}
+const focusClass = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
+const buttonClass = 'flex-1 min-h-10 rounded-full text-sm font-medium inline-flex items-center justify-center gap-1.5'
 const rowClass = 'flex justify-between gap-3 border-t border-[#eef4f0] pt-2'
 
 // DASH-15/16/17 (spec 030): a chromeless card meant to be screenshotted. No email, phone, debts or pending items.
@@ -26,11 +36,31 @@ export function ShareProgressModal({ fullName, firstName, year, total, savings, 
   const state = progressState(paidFeesCount, year, yearMonthOf(new Date()))
   const message = progressMessage(state, firstName, year)
   const complete = state === 'complete'
+  const cardRef = useRef<HTMLElement>(null)
+  const mounted = useRef(true)
+  const [download, setDownload] = useState<DownloadState>('idle')
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
+  const generating = download === 'generating'
+
+  async function handleDownload() {
+    if (generating || !cardRef.current) return
+    setDownload('generating')
+    try {
+      await downloadNodeAsPng(cardRef.current, shareImageFileName(fullName))
+      if (mounted.current) setDownload('done')
+    } catch {
+      if (mounted.current) setDownload('error')
+    }
+  }
+
   const today = new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })
 
   return (
     <Modal variant="bare" title={`Progreso de ahorro de ${fullName}`} onClose={onClose}>
-      <article className="rounded-2xl overflow-hidden bg-white shadow-xl fade-up">
+      <article ref={cardRef} className="rounded-2xl overflow-hidden bg-white shadow-xl fade-up">
         <div className="px-5 pt-4 pb-5" style={{ background: '#0c5c38' }}>
           <div className="flex items-center justify-between gap-3">
             <img src="/logo-gallego-nanclares-invertido.png" alt="Gallego Nanclares" className="h-7 w-auto" />
@@ -75,11 +105,25 @@ export function ShareProgressModal({ fullName, firstName, year, total, savings, 
           <p className="text-[11px] text-[#4e7460] text-center mt-3">Natillera Gallego Nanclares · {today}</p>
         </div>
       </article>
-      <div className="flex items-center justify-between gap-3 mt-3">
-        <p className="text-xs text-white">Toma una captura de pantalla para compartirla.</p>
-        <button type="button" onClick={onClose} className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 min-h-10 text-sm font-medium text-[#0c1a12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-          <Icon.X /> Cerrar
-        </button>
+      <div className="mt-3">
+        <div className="flex gap-2">
+          <button type="button" onClick={onClose} className={`${buttonClass} border border-white/60 text-white bg-transparent hover:bg-white/10 ${focusClass}`}>
+            <Icon.X /> Cerrar
+          </button>
+          <button
+            type="button"
+            onClick={handleDownload}
+            aria-disabled={generating || undefined}
+            aria-busy={generating || undefined}
+            className={`${buttonClass} bg-white text-[#0c5c38] hover:bg-[#eef4f0] ${focusClass} ${generating ? 'opacity-70 cursor-wait' : ''}`}
+          >
+            {generating
+              ? <><span className="w-3.5 h-3.5 border-2 border-[#0c5c38]/30 border-t-[#0c5c38] rounded-full animate-spin" /> Generando…</>
+              : <><Icon.Download /> Descargar imagen</>}
+          </button>
+        </div>
+        <p aria-live="polite" className="mt-2 text-[11px] leading-4 text-center text-white">{download === 'error' ? '' : hintCopy[download]}</p>
+        {download === 'error' && <p role="alert" className="mt-2 text-[11px] leading-4 text-center text-white">No se pudo generar la imagen. Intenta de nuevo o toma una captura de pantalla.</p>}
       </div>
     </Modal>
   )
