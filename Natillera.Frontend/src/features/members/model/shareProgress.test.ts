@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { feesLabel, formatPercent, perHundred, progressMessage, progressState, returnCaption } from '@/features/members/model/shareProgress'
+import { exportScale, feesLabel, shareImageFileName, formatPercent, perHundred, progressMessage, progressState, returnCaption } from '@/features/members/model/shareProgress'
 
 describe('progressState (DASH-17)', () => {
   const today = { year: 2026, month: 5 }
@@ -41,5 +41,37 @@ describe('share progress formatting (DASH-15/16/17)', () => {
       expect(message.title).not.toContain('Lo lograste')
       expect(`${message.title} ${message.text}`).not.toMatch(/atrasad|deuda|pendiente/i)
     }
+  })
+})
+
+describe('exportScale (spec 030)', () => {
+  it('targets 1200 px wide, clamped between 2 and 4', () => {
+    expect(exportScale(343)).toBeCloseTo(3.4985, 3)
+    expect(exportScale(400)).toBe(3)
+    expect(exportScale(200)).toBe(4)
+    expect(exportScale(1000)).toBe(2)
+  })
+  it('falls back to 3 for 0 or non-finite widths', () => {
+    expect(exportScale(0)).toBe(3)
+    expect(exportScale(Number.NaN)).toBe(3)
+    expect(exportScale(Number.POSITIVE_INFINITY)).toBe(3)
+  })
+})
+
+describe('shareImageFileName (spec 030)', () => {
+  it('keeps accents, enye and spaces', () => {
+    expect(shareImageFileName('Ana María Gallego')).toBe('Ana María Gallego - Resumen Natillera.png')
+    expect(shareImageFileName('José Peña')).toBe('José Peña - Resumen Natillera.png')
+  })
+  it('collapses and trims whitespace', () => {
+    expect(shareImageFileName('  Ana  María  ')).toBe('Ana María - Resumen Natillera.png')
+  })
+  it('strips characters invalid in file names', () => {
+    expect(shareImageFileName('Ana/QA:"x"')).toBe('AnaQAx - Resumen Natillera.png')
+    expect(shareImageFileName('A\\b*c?<d>|e\u0001')).toBe('Abcde - Resumen Natillera.png')
+  })
+  it('falls back to Miembro when empty', () => {
+    expect(shareImageFileName('')).toBe('Miembro - Resumen Natillera.png')
+    expect(shareImageFileName(' /: ')).toBe('Miembro - Resumen Natillera.png')
   })
 })
