@@ -17,7 +17,9 @@ public sealed class MemberDetailService(IMemberDetailRepository repository, IPen
             data.Savings,
             data.ActivityEarnings,
             performanceEarnings,
-            data.Savings + data.ActivityEarnings + performanceEarnings);
+            data.Savings + data.ActivityEarnings + performanceEarnings,
+            data.PaidFeesCount, // DASH-15
+            SavingsReturn.Percent(data.Savings, data.ActivityEarnings + performanceEarnings)); // DASH-16
 
         var pending = PendingObligationsCalculator.Calculate(
             await pendingObligationsRepository.GetDataAsync(memberId, period.Id, cancellationToken));

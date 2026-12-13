@@ -23,7 +23,9 @@ public sealed record DashboardSummaryResponse(
     decimal? SharedInterestPool = null,
     decimal? PaidExtraCosts = null,
     decimal? PaidMonthlyPayments = null,
-    IReadOnlyCollection<MemberPendingObligationsItem>? MembersPendingObligations = null);
+    IReadOnlyCollection<MemberPendingObligationsItem>? MembersPendingObligations = null,
+    int? MyPaidFeesCount = null,
+    decimal? MyReturnPercent = null);
 
 public sealed record PendingKindTotal(int Count, decimal Amount);
 

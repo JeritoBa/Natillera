@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Natillera.Backend.Application.Dashboard;
 using Natillera.Backend.Application.Transactions;
+using Natillera.Backend.Application.Users;
 using Natillera.Backend.Domain.Enums;
 
 namespace Natillera.Backend.Infrastructure.Persistence.Repositories;
@@ -101,6 +102,9 @@ public sealed class DashboardRepository(NatilleraDbContext dbContext) : IDashboa
         var pendingPayments = await dbContext.MonthlyPayments
             .CountAsync(payment => payment.SavingPeriodId == savingPeriodId && payment.UserId == userId && payment.Status == PaymentStatus.Pending, cancellationToken);
 
+        var myPaidFeesCount = await dbContext.MonthlyPayments // DASH-15
+            .CountAsync(payment => payment.SavingPeriodId == savingPeriodId && payment.UserId == userId && payment.Status == PaymentStatus.Paid, cancellationToken);
+
         var recentTransactions = await GetRecentTransactionsAsync(savingPeriodId, cancellationToken);
         var topSellers = await GetTopSellersAsync(savingPeriodId, cancellationToken);
         return new DashboardSummaryResponse(
@@ -118,7 +122,9 @@ public sealed class DashboardRepository(NatilleraDbContext dbContext) : IDashboa
             null,
             null,
             activityEarnings,
-            performanceShare);
+            performanceShare,
+            MyPaidFeesCount: myPaidFeesCount,
+            MyReturnPercent: SavingsReturn.Percent(paidMonthlyPayments, myEarnings)); // DASH-16
     }
 
     private IQueryable<Domain.Entities.ActivityAssignment> PaidAssignments(Guid savingPeriodId) =>

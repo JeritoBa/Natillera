@@ -43,6 +43,7 @@ One spec per feature. Specs describe **what the system must do** (behavior, rule
 | 027 | [Assignment created as Paid](027-assignment-created-as-paid.md) | Implemented | ACT-16, ACT-08 |
 | 028 | [Loan edit: rate and description](028-loan-edit-rate-and-description.md) | Implemented | LOAN-12, LOAN-07, LOAN-11 |
 | 029 | [Admin activity earnings = margin of paid sales](029-admin-activity-earnings-margin.md) | Implemented | DASH-03, DASH-13 |
+| 030 | [Share progress card](030-share-progress-card.md) | Implemented | DASH-15, DASH-16, DASH-17 |
 
 Not specified because not implemented: in-app payments, member loan requests/approval workflow, payment reminders beyond the dashboard notice.
 
