@@ -19,6 +19,8 @@ export interface MemberBalance {
   activityEarnings: number
   performanceEarnings: number
   total: number
+  paidFeesCount: number
+  returnPercent: number | null
 }
 
 export interface MemberPendingPayment {

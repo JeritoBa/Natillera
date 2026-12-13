@@ -5,6 +5,7 @@ import { useSavingPeriod } from '@/features/settings/hooks/useSavingPeriod'
 import { getDashboardSummary, type DashboardSummary } from '@/features/dashboard/api/dashboardApi'
 import { MembersPendingSection } from '@/features/dashboard/components/MembersPendingSection'
 import { proportionLabel, proportionSegments, sourceRows } from '@/features/dashboard/model/sourceBreakdown'
+import { ShareProgressModal } from '@/features/members/components/ShareProgressModal'
 import { PendingObligationsCard } from '@/features/members/components/PendingObligationsCard'
 import { hasPendingObligations } from '@/features/members/model/pendingObligations'
 import { getMonthlyPayments, type MonthlyPaymentResponse } from '@/features/monthlyPayments/api/monthlyPaymentsApi'
@@ -12,16 +13,18 @@ import { FeeLedger } from '@/features/monthlyPayments/components/FeeLedger'
 import { memberLedgerFees } from '@/features/monthlyPayments/model/feeLedger'
 import { getFriendlyApiError } from '@/shared/api/apiError'
 import { formatCurrency } from '@/shared/lib/formatters'
+import { Icon } from '@/shared/ui/Icon'
 import { cell, cellAmount, cellFirst, cellLast, tableScroll } from '@/shared/ui/tableStyles'
 
 const signed = (amount: number) => `${amount < 0 ? '−' : '+'}${formatCurrency(Math.abs(amount))}`
 const formatDate = (value: string) => new Date(value).toLocaleDateString('es-CO')
 
 export function DashboardPage() {
-  const { session } = useAuth()
+  const { session, isDemo } = useAuth()
   const { selected } = useSavingPeriod()
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [loading, setLoading] = useState(true)
+  const [shareOpen, setShareOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [fees, setFees] = useState<MonthlyPaymentResponse[] | null>(null)
   const [feesLoading, setFeesLoading] = useState(true)
@@ -119,6 +122,7 @@ export function DashboardPage() {
                 <div className={rowClass}><dt><span className="text-[#0c1a12]">Rendimientos</span><span className="block text-xs text-[#4e7460]">Tu parte de los intereses de préstamos</span></dt><dd className="mono text-[#0a6635]">{formatCurrency(summary?.myPerformanceShare ?? 0)}</dd></div>
               </dl>
               {(summary?.mySavings ?? 0) === 0 && <p className="mt-3 text-xs text-[#4e7460]">Aún no tienes cuotas pagadas.</p>}
+              {summary && <button type="button" aria-haspopup="dialog" onClick={() => setShareOpen(true)} className="btn-ghost mt-4 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 min-h-10 rounded-lg text-sm"><Icon.Share /> Compartir progreso</button>}
             </>}
           </>}
         </section>
@@ -161,5 +165,8 @@ export function DashboardPage() {
           </tr>)}</tbody></table></div>}
       </section>
     </div>}
+    {shareOpen && !isAdmin && summary && session && <ShareProgressModal fullName={`${session.user.firstName} ${session.user.lastName}`} firstName={session.user.firstName} year={selected?.year ?? new Date().getFullYear()}
+      total={summary.mySavings ?? 0} savings={summary.myPaidMonthlyPayments ?? 0} activityEarnings={summary.myActivityEarnings ?? 0} performanceEarnings={summary.myPerformanceShare ?? 0}
+      paidFeesCount={summary.myPaidFeesCount ?? 0} returnPercent={summary.myReturnPercent} isDemo={isDemo} onClose={() => setShareOpen(false)} />}
   </div>
 }

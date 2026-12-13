@@ -12,7 +12,8 @@ public sealed record MemberDetailResponse(
 public sealed record MemberInfoResponse(Guid Id, string FirstName, string LastName, string Email, string Phone,
     UserRole Role, bool IsActive, DateTime CreatedAt, DateTime? UpdatedAt);
 
-public sealed record MemberBalanceResponse(decimal Savings, decimal ActivityEarnings, decimal PerformanceEarnings, decimal Total);
+public sealed record MemberBalanceResponse(decimal Savings, decimal ActivityEarnings, decimal PerformanceEarnings, decimal Total,
+    int PaidFeesCount, decimal? ReturnPercent);
 
 public sealed record MemberPendingPaymentResponse(Guid Id, int Year, int Month, decimal Amount, PaymentStatus Status,
     DateTime CreatedAt, Guid? TransactionId);
@@ -24,6 +25,7 @@ public sealed record MemberTransactionResponse(Guid Id, decimal Amount, Transact
 public sealed record MemberDetailData(
     MemberInfoResponse Member,
     decimal Savings,
+    int PaidFeesCount,
     decimal ActivityEarnings,
     decimal SharedInterestPool,
     int ActiveMembersCount,
