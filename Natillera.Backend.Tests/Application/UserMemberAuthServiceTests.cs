@@ -142,9 +142,9 @@ public class MemberDetailServiceTests
             Task.FromResult(data);
     }
 
-    private static MemberDetailData Data(decimal savings, decimal activity, decimal sharedPool, int members) =>
+    private static MemberDetailData Data(decimal savings, decimal activity, decimal sharedPool, int members, int paidFeesCount = 0) =>
         new(new MemberInfoResponse(Guid.NewGuid(), "A", "B", "a@b.com", "1", UserRole.Member, true, DateTime.UtcNow, null),
-            savings, activity, sharedPool, members, [], []);
+            savings, paidFeesCount, activity, sharedPool, members, [], []);
 
     private sealed class StubPendingRepo(PendingObligationsData data) : IPendingObligationsRepository
     {
@@ -224,6 +224,32 @@ public class MemberDetailServiceTests
         Assert.Equal(1000m + 250.50m + 22.50m, result.Balance.Total);
         Assert.Equal(1000m, result.Balance.Savings);
         Assert.Equal(250.50m, result.Balance.ActivityEarnings);
+    }
+
+    [Fact]
+    public async Task GetDetailAsync_PassesPaidFeesCount_DASH15()
+    {
+        var result = await Run(Data(360000m, 0m, 0m, 1, paidFeesCount: 12));
+
+        Assert.Equal(12, result!.Balance.PaidFeesCount);
+    }
+
+    [Fact]
+    public async Task GetDetailAsync_ReturnPercent_UsesActivityPlusShareOverSavings_DASH16()
+    {
+        // earnings = 30000 activity + 30000 / 3 = 10000 share; (30000 + 10000) / 400000 = 10.00 %
+        var result = await Run(Data(400000m, 30000m, 30000m, 3, paidFeesCount: 4));
+
+        Assert.Equal(10000m, result!.Balance.PerformanceEarnings);
+        Assert.Equal(10.00m, result.Balance.ReturnPercent);
+    }
+
+    [Fact]
+    public async Task GetDetailAsync_NoSavings_ReturnPercentNull_DASH16()
+    {
+        var result = await Run(Data(0m, 5000m, 600m, 3));
+
+        Assert.Null(result!.Balance.ReturnPercent);
     }
 }
 

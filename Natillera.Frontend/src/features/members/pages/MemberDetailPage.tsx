@@ -4,6 +4,7 @@ import { appName } from '@/app/useDocumentTitle'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { useSavingPeriod } from '@/features/settings/hooks/useSavingPeriod'
 import { getMemberDetail, type MemberDetail } from '@/features/members/api/membersApi'
+import { ShareProgressModal } from '@/features/members/components/ShareProgressModal'
 import { PendingObligationsCard } from '@/features/members/components/PendingObligationsCard'
 import { FeeLedger } from '@/features/monthlyPayments/components/FeeLedger'
 import { getMonthlyPayments, type MonthlyPaymentResponse } from '@/features/monthlyPayments/api/monthlyPaymentsApi'
@@ -25,13 +26,14 @@ export function MemberDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { hash } = useLocation()
-  const { session } = useAuth()
+  const { session, isDemo } = useAuth()
   const { selected } = useSavingPeriod()
   const [detail, setDetail] = useState<MemberDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [showAll, setShowAll] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
   const [fees, setFees] = useState<MonthlyPaymentResponse[] | null>(null)
   const [feesLoading, setFeesLoading] = useState(true)
   const [feesError, setFeesError] = useState<string | null>(null)
@@ -141,6 +143,7 @@ export function MemberDetailPage() {
             <div className={rowClass}><dt><span className="text-[#0c1a12]">Rendimientos</span><span className="block text-xs text-[#4e7460]">Su parte de los intereses de préstamos</span></dt><dd className="mono text-[#0a6635]">{formatCurrency(balance.performanceEarnings)}</dd></div>
           </dl>
           {balance.total === 0 && <p className="mt-3 text-xs text-[#4e7460]">Aún no tiene cuotas pagadas.</p>}
+          <button type="button" aria-haspopup="dialog" onClick={() => setShareOpen(true)} className="btn-ghost mt-4 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 min-h-10 rounded-lg text-sm"><Icon.Share /> Compartir progreso</button>
         </section>
 
         <section id="pendientes" aria-labelledby="member-pending-title" className="rounded-xl p-5 scroll-mt-4" style={cardStyle}>
@@ -176,5 +179,7 @@ export function MemberDetailPage() {
         </dl>
       </section>
     </div>
+    {shareOpen && <ShareProgressModal fullName={fullName} firstName={member.firstName} year={selected?.year ?? new Date().getFullYear()} total={balance.total} savings={balance.savings}
+      activityEarnings={balance.activityEarnings} performanceEarnings={balance.performanceEarnings} paidFeesCount={balance.paidFeesCount} returnPercent={balance.returnPercent} isDemo={isDemo} onClose={() => setShareOpen(false)} />}
   </div>
 }

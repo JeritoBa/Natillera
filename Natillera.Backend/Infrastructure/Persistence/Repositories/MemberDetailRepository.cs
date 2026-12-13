@@ -16,10 +16,14 @@ public sealed class MemberDetailRepository(NatilleraDbContext dbContext) : IMemb
             .FirstOrDefaultAsync(cancellationToken);
         if (member is null) return null;
 
-        var savings = await dbContext.MonthlyPayments.AsNoTracking()
-            .Where(payment => payment.SavingPeriodId == savingPeriodId && payment.UserId == memberId && payment.Status == PaymentStatus.Paid)
+        var paidFees = dbContext.MonthlyPayments.AsNoTracking()
+            .Where(payment => payment.SavingPeriodId == savingPeriodId && payment.UserId == memberId && payment.Status == PaymentStatus.Paid);
+
+        var savings = await paidFees
             .Select(payment => (decimal?)payment.Amount)
             .SumAsync(cancellationToken) ?? 0m;
+
+        var paidFeesCount = await paidFees.CountAsync(cancellationToken); // DASH-15
 
         var activityEarnings = await dbContext.ActivityAssignments.AsNoTracking()
             .Where(assignment => assignment.Activity.SavingPeriodId == savingPeriodId && assignment.UserId == memberId && assignment.Status != AssignmentStatus.Cancelled)
@@ -53,7 +57,7 @@ public sealed class MemberDetailRepository(NatilleraDbContext dbContext) : IMemb
                 transaction.Type, transaction.OccurredAt, transaction.Description))
             .ToArrayAsync(cancellationToken);
 
-        return new MemberDetailData(member, savings, activityEarnings, sharedInterestPool, activeMembersCount,
+        return new MemberDetailData(member, savings, paidFeesCount, activityEarnings, sharedInterestPool, activeMembersCount,
             pendingPayments, transactions);
     }
 }

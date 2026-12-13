@@ -30,6 +30,8 @@ export interface DashboardSummary {
   activityEarnings: number | null
   myActivityEarnings: number | null
   myPerformanceShare: number | null
+  myPaidFeesCount: number | null
+  myReturnPercent: number | null
   pendingObligations: PendingObligations | null
   sharedInterestPool: number | null
   paidExtraCosts: number | null

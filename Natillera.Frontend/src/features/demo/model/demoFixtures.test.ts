@@ -106,6 +106,11 @@ describe.each(scenarios)('demo fixtures (%s)', (_label, now) => {
       expect(detail.balance.activityEarnings, member.firstName).toBe(earnings)
       expect(detail.balance.performanceEarnings, member.firstName).toBe(share)
       expect(detail.balance.total, member.firstName).toBe(savings + earnings + share)
+      // DASH-15 / DASH-16: paid fee count and return % = (activity + share) / paid fees x 100, 2 decimals, half away from zero.
+      const paidFees = f.monthlyPayments.filter(payment => payment.userId === member.id && payment.status === 'Paid').length
+      const returnPercent = savings === 0 ? null : Math.round((earnings + share) / savings * 100 * 100) / 100
+      expect(detail.balance.paidFeesCount, member.firstName).toBe(paidFees)
+      expect(detail.balance.returnPercent, member.firstName).toBe(returnPercent)
       expect(detail.member.role).toBe('Member')
     }
     const me = f.memberDetails[f.demoMemberId]
@@ -114,6 +119,10 @@ describe.each(scenarios)('demo fixtures (%s)', (_label, now) => {
     expect(f.memberSummary.myActivityEarnings).toBe(me.balance.activityEarnings)
     expect(f.memberSummary.myPerformanceShare).toBe(me.balance.performanceEarnings)
     expect(f.memberSummary.mySavings).toBe(me.balance.total)
+    expect(f.memberSummary.myPaidFeesCount).toBe(me.balance.paidFeesCount)
+    expect(f.memberSummary.myReturnPercent).toBe(me.balance.returnPercent)
+    expect(f.adminSummary.myPaidFeesCount).toBeNull()
+    expect(f.adminSummary.myReturnPercent).toBeNull()
     expect(f.memberSummary.myEarnings).toBe(me.balance.activityEarnings + me.balance.performanceEarnings)
     expect(f.memberSummary.pendingPayments).toBe(me.pendingPayments.length)
     expect(f.memberSummary.totalNatilleraBalance).toBeNull()
